@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ENGLISH QUEST Ⅱ 〜現在完了の時空魔神〜</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DotGothic16&display=swap');
+
+    * { box-sizing: border-box; user-select: none; }
+    body {
+      margin: 0; padding: 16px;
+      background-color: #0b0e17;
+      color: #fff;
+      font-family: 'DotGothic16', monospace;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .game-container {
+      width: 100%;
+      max-width: 720px;
+      background: #000;
+      border: 4px solid #fff;
+      border-radius: 10px;
+      padding: 16px;
+      box-shadow: 0 0 24px rgba(130, 80, 255, 0.35);
+    }
+
+    .dq-box {
+      border: 3px solid #fff;
+      border-radius: 8px;
+      padding: 12px 16px;
+      background: rgba(10, 0, 25, 0.92);
+      margin-bottom: 12px;
+    }
+
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 17px;
+    }
+    .hearts { color: #ff4d6d; letter-spacing: 2px; }
+    .spell-count { color: #66d9ff; }
+    .progress-text { color: #ffe066; }
+
+    .battle-field {
+      text-align: center;
+      padding: 16px 10px;
+      background: radial-gradient(circle at center, #2d1b4e 0%, #070512 100%);
+      border: 3px solid #fff;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      position: relative;
+      overflow: hidden;
+    }
+    .boss-name { font-size: 20px; margin-bottom: 4px; color: #cc99ff; }
+    .boss-sprite {
+      font-size: 70px;
+      line-height: 1.1;
+      margin: 6px 0;
+      display: inline-block;
+      transition: transform 0.15s ease;
+    }
+    .hp-bar-wrap {
+      width: 80%;
+      max-width: 320px;
+      height: 16px;
+      border: 2px solid #fff;
+      border-radius: 4px;
+      margin: 8px auto 4px;
+      background: #222;
+      overflow: hidden;
+    }
+    .hp-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #9933ff, #ff66cc);
+      transition: width 0.35s ease;
+    }
+    .hp-text { font-size: 14px; color: #ddd; }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-10px); }
+      40% { transform: translateX(10px); }
+      60% { transform: translateX(-8px); }
+      80% { transform: translateX(8px); }
+    }
+    .shake { animation: shake 0.35s ease; }
+    .flash-red { animation: flashRed 0.35s ease; }
+    @keyframes flashRed {
+      0%, 100% { background-color: #0b0e17; }
+      50% { background-color: #550011; }
+    }
+    .damage-pop {
+      position: absolute;
+      top: 40%; left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 32px;
+      color: #ffe066;
+      text-shadow: 2px 2px 0 #000;
+      pointer-events: none;
+      animation: popUp 0.7s ease forwards;
+    }
+    @keyframes popUp {
+      0% { opacity: 1; transform: translate(-50%, -20%); }
+      100% { opacity: 0; transform: translate(-50%, -110%); }
+    }
+
+    .message-box {
+      min-height: 76px;
+      font-size: 18px;
+      line-height: 1.5;
+    }
+    .badge-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+    .q-type-badge {
+      display: inline-block;
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: #6622aa;
+      color: #fff;
+    }
+    .q-source-badge {
+      display: inline-block;
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: #444;
+      color: #ffe066;
+    }
+    .q-prompt { font-size: 19px; color: #ffe066; margin-bottom: 4px; }
+    .q-jp { font-size: 16px; color: #cceeff; margin-bottom: 8px; }
+    .hint-area {
+      font-size: 15px;
+      color: #77ffaa;
+      background: rgba(0, 80, 40, 0.35);
+      border: 1px dashed #77ffaa;
+      padding: 6px 10px;
+      border-radius: 4px;
+      margin-top: 8px;
+      display: none;
+    }
+
+    .choices-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    @media (max-width: 520px) {
+      .choices-grid { grid-template-columns: 1fr; }
+    }
+    button.dq-btn {
+      font-family: 'DotGothic16', monospace;
+      font-size: 17px;
+      color: #fff;
+      background: #16112a;
+      border: 2px solid #fff;
+      border-radius: 6px;
+      padding: 10px 12px;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s, transform 0.1s;
+    }
+    button.dq-btn:hover:not(:disabled) {
+      background: #3a2475;
+      transform: translateY(-1px);
+    }
+    button.dq-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .center-btn { text-align: center !important; }
+    .bgm-btn {
+      font-size: 14px !important;
+      padding: 4px 10px !important;
+      border-color: #ffe066 !important;
+      color: #ffe066 !important;
+    }
+
+    .spell-input-wrap {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .spell-input-wrap input {
+      flex: 1;
+      font-family: 'DotGothic16', monospace;
+      font-size: 18px;
+      padding: 8px 12px;
+      background: #120a22;
+      color: #fff;
+      border: 2px solid #fff;
+      border-radius: 6px;
+      outline: none;
+    }
+
+    .sort-answer-box {
+      min-height: 44px;
+      border: 2px dashed #aaa;
+      border-radius: 6px;
+      padding: 6px 10px;
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      background: rgba(255,255,255,0.05);
+    }
+    .word-bank {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .word-chip {
+      font-family: 'DotGothic16', monospace;
+      font-size: 16px;
+      padding: 6px 10px;
+      background: #2b1a55;
+      border: 2px solid #bb88ff;
+      border-radius: 6px;
+      color: #fff;
+      cursor: pointer;
+    }
+    .word-chip:hover { background: #472c8f; }
+    .word-chip.selected {
+      background: #2f5538;
+      border-color: #77ffaa;
+    }
+
+    .command-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .screen { display: none; text-align: center; }
+    .screen.active { display: block; }
+    .title-logo {
+      font-size: 32px;
+      color: #ffe066;
+      text-shadow: 3px 3px 0 #551188;
+      margin: 12px 0 6px;
+    }
+    .review-list {
+      text-align: left;
+      max-height: 240px;
+      overflow-y: auto;
+      margin-top: 12px;
+      padding: 8px;
+      border: 2px solid #555;
+      border-radius: 6px;
+      background: #0a0a14;
+    }
+    .review-item {
+      border-bottom: 1px dashed #444;
+      padding: 8px 4px;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    .review-item:last-child { border-bottom: none; }
+    .review-ans { color: #77ffaa; }
+  </style>
+</head>
+<body>
+  <div class="game-container" id="gameContainer">
+    <!-- タイトル画面 -->
+    <div id="titleScreen" class="screen active">
+      <div class="dq-box" style="padding: 28px 16px;">
+        <div class="title-logo" id="gameTitleLogo"></div>
+        <div style="font-size: 18px; color: #cc99ff; margin-bottom: 12px;" id="gameSubtitle"></div>
+        <div style="font-size: 64px; margin: 10px 0;" id="titleBossSprite"></div>
+        <div style="font-size: 15px; line-height: 1.7; color: #ddd; margin-bottom: 18px;" id="titleDesc"></div>
+        <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap;">
+          <button class="dq-btn center-btn" style="font-size:20px; padding:12px 32px; background:#6622aa;" onclick="startGame()">
+            ▶ ぼうけんを はじめる
+          </button>
+          <button class="dq-btn center-btn bgm-btn" id="titleBgmBtn" onclick="toggleBgm()">
+            🔊 BGM: ON
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- バトル画面 -->
+    <div id="battleScreen" class="screen">
+      <div class="dq-box status-bar">
+        <div>ライフ: <span id="heartsDisplay" class="hearts">♥♥♥</span></div>
+        <div class="spell-count">じゅもん: <span id="spellDisplay">2</span>/2</div>
+        <div class="progress-text">せいかい: <span id="scoreDisplay">0</span>/8</div>
+        <button class="dq-btn center-btn bgm-btn" id="battleBgmBtn" onclick="toggleBgm()">🔊 BGM: ON</button>
+      </div>
+
+      <div class="battle-field" id="battleField">
+        <div class="boss-name" id="bossNameDisplay"></div>
+        <div class="boss-sprite" id="bossSprite"></div>
+        <div class="hp-bar-wrap">
+          <div class="hp-bar-fill" id="hpBar"></div>
+        </div>
+        <div class="hp-text">HP: <span id="bossHpText">800</span> / 800</div>
+      </div>
+
+      <div class="dq-box message-box">
+        <div class="badge-row">
+          <span id="qTypeBadge" class="q-type-badge">4たく</span>
+          <span id="qSourceBadge" class="q-source-badge">EXERCISE 10</span>
+        </div>
+        <div id="qPrompt" class="q-prompt"></div>
+        <div id="qJp" class="q-jp"></div>
+        <div id="hintArea" class="hint-area"></div>
+
+        <div id="choicesContainer" class="choices-grid"></div>
+
+        <div id="inputContainer" style="display:none;">
+          <div class="spell-input-wrap">
+            <input type="text" id="spellInput" placeholder="えいたんごを にゅうりょく..." autocomplete="off" />
+            <button class="dq-btn center-btn" onclick="submitInput()">▶ こうげき</button>
+          </div>
+        </div>
+
+        <div id="sortContainer" style="display:none;">
+          <div class="sort-answer-box" id="sortAnswerBox"></div>
+          <div class="word-bank" id="wordBank"></div>
+          <div style="margin-top:10px; display:flex; gap:8px;">
+            <button class="dq-btn center-btn" onclick="clearSort()">やりなおす</button>
+            <button class="dq-btn center-btn" style="flex:1; background:#6622aa;" onclick="submitSort()">▶ このならびで こうげき</button>
+          </div>
+        </div>
+
+        <div id="feedbackMsg" style="margin-top:10px; font-size:17px; color:#ffe066; min-height:24px;"></div>
+
+        <div class="command-bar">
+          <button id="spellBtn" class="dq-btn center-btn" style="border-color:#66d9ff; color:#66d9ff;" onclick="useSpell()">
+            ✨ じゅもん（ヒント）のこり <span id="spellBtnCount">2</span>
+          </button>
+          <button id="nextBtn" class="dq-btn center-btn" style="display:none; background:#226633;" onclick="nextQuestion()">
+            ▶ つぎのもんだいへ
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- クリア / ゲームオーバー画面 -->
+    <div id="resultScreen" class="screen">
+      <div class="dq-box" style="padding: 24px 16px;">
+        <div id="resultTitle" class="title-logo"></div>
+        <div id="resultIcon" style="font-size:64px; margin:8px 0;"></div>
+        <div id="resultDesc" style="font-size:17px; line-height:1.6; margin-bottom:12px;"></div>
+        <div id="reviewContainer" style="display:none;">
+          <div style="font-size:16px; color:#ffe066; margin-top:10px;">📖 まちがえたもんだいの ふくしゅうリスト</div>
+          <div class="review-list" id="reviewList"></div>
+        </div>
+        <button class="dq-btn center-btn" style="margin-top:18px; font-size:18px; padding:10px 26px; background:#6622aa;" onclick="startGame()">
+          ▶ もういちど ちょうせんする
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ========================================================
+    // ▼ ゲーム基本設定（ENGLISH QUEST Ⅱ）
+    // ========================================================
+    const GAME_CONFIG = {
+      title: 'ENGLISH QUEST Ⅱ',
+      subtitle: '〜現在完了の時空魔神〜',
+      bossName: 'クロノスゴーレム',
+      bossSprite: '👾',
+      bossMaxHp: 800,
+      goalScore: 8,
+      maxLives: 3,
+      maxSpells: 2,
+      description: `<b>【全10問の出題内訳】</b><br>
+        EXERCISE 10：<span style="color:#ffe066;">5問</span> / その他のページ：<span style="color:#ffe066;">2問</span> / オリジナル：<span style="color:#ffe066;">3問</span><br>
+        敵HP <span style="color:#cc99ff;">800</span>（<span style="color:#ffe066;">8もん せいかい</span> で クリア！）<br>
+        <span style="color:#ff6688;">3かい まちがえる</span> と ゲームオーバー。<br>
+        <span style="color:#66d9ff;">じゅもん（ヒント）は 2かいまで</span> つかえる！<br>
+        🎵 ドラクエ風BGMつき！`
+    };
+
+    // ▼ 【1】EXERCISE 10 から5問（固定で全5問出題）
+    const EXERCISE_QUESTIONS = [
+      {
+        type: 'choice', source: 'EXERCISE 10', unit: 'E10-1',
+        prompt: 'I (  ) in Nerima for 5 years.',
+        jp: '私は練馬区に住んで5年になります。',
+        choices: ['live', 'have lived', 'lived', 'has lived'],
+        answer: 'have lived',
+        hint: '「for 5 years（5年間ずっと）」があるので、現在完了形（have + 過去分詞）を使います。',
+        exp: '継続を表すので have lived。'
+      },
+      {
+        type: 'choice', source: 'EXERCISE 10', unit: 'E10-1',
+        prompt: 'I (  ) my homework 3 days ago.',
+        jp: '僕は3日前に宿題を終わらせちゃった。',
+        choices: ['finished', 'have finished', 'has finished', 'finish'],
+        answer: 'finished',
+        hint: '「3 days ago（3日前）」のように過去の一点を表す語句があるときは過去形です。',
+        exp: 'ago があるので過去形 finished。'
+      },
+      {
+        type: 'sort', source: 'EXERCISE 10', unit: 'E10-4',
+        prompt: 'たんごを ならべかえて えいぶんを かんせいさせよ！',
+        jp: '私はちょうどここに来たところです。',
+        words: ['I', 'have', 'just', 'arrived', 'here.'],
+        answer: 'I have just arrived here.',
+        hint: 'I have ＋ just（ちょうど）＋ 過去分詞 arrived ＋ here. の順です。',
+        exp: 'I have just arrived here.'
+      },
+      {
+        type: 'input', source: 'EXERCISE 10', unit: 'E10-5',
+        prompt: '「私の父は3年間ずっと福岡にいます」の (  ) に はいる えいたんごを にゅうりょくせよ！',
+        jp: 'My father has been in Fukuoka (  ) three years.',
+        answer: 'for',
+        hint: '「〜の間ずっと」を表す前置詞です（3もじ）。',
+        exp: '期間の前には for を使います。'
+      },
+      {
+        type: 'choice', source: 'EXERCISE 10', unit: 'E10-6',
+        prompt: 'When (  ) your work?',
+        jp: 'あなたはいつ仕事を終えましたか？',
+        choices: ['have you finished', 'did you finish', 'do you finish', 'has you finished'],
+        answer: 'did you finish',
+        hint: 'When ~?（いつ〜？）は現在完了といっしょに使えないので、過去形の疑問文にします。',
+        exp: 'When の文は過去形 did you finish。'
+      }
+    ];
+
+    // ▼ 【2】その他のページ（Unit 33〜36）から2問（固定で全2問出題）
+    const OTHER_PAGE_QUESTIONS = [
+      {
+        type: 'sort', source: 'Unit 34（その他のページ）', unit: 'U34-3',
+        prompt: 'たんごを ならべかえて えいぶんを かんせいさせよ！',
+        jp: '彼女はまだここに着いていません。',
+        words: ['She', 'has', 'not', 'arrived', 'here', 'yet.'],
+        answer: 'She has not arrived here yet.',
+        hint: '否定文なので has not を作り、「まだ」の yet は文の最後に置きます。',
+        exp: 'She has not arrived here yet.'
+      },
+      {
+        type: 'choice', source: 'Unit 35（その他のページ）', unit: 'U35-1',
+        prompt: '“Have you ever been to Kyushu?” “No, I haven’t. I have (  ) been to Kyushu.”',
+        jp: '「今までに九州に行ったことがありますか？」「いいえ。一度も行ったことがありません。」',
+        choices: ['ever', 'yet', 'already', 'never'],
+        answer: 'never',
+        hint: '「一度も〜ない」という否定の意味を作る語を選びます。',
+        exp: 'have never been to 〜「一度も〜に行ったことがない」。'
+      }
+    ];
+
+    // ▼ 【3】オリジナル問題 3問（固定で全3問出題）
+    const ORIGINAL_QUESTIONS = [
+      {
+        type: 'choice', source: 'オリジナル問題', unit: 'ORIG-1',
+        prompt: 'I (  ) my smartphone yesterday.',
+        jp: '私は昨日スマートフォンをなくしました。',
+        choices: ['have lost', 'lost', 'has lost', 'lose'],
+        answer: 'lost',
+        hint: '「yesterday（昨日）」は過去の語句なので、現在完了形は使えません。',
+        exp: 'yesterday があるので過去形 lost。'
+      },
+      {
+        type: 'input', source: 'オリジナル問題', unit: 'ORIG-2',
+        prompt: '「私はもう昼ごはんを食べてしまいました」の (  ) に はいる えいたんごを にゅうりょくせよ！',
+        jp: 'I have (  ) eaten lunch. （a から はじまる 7もじ）',
+        answer: 'already',
+        hint: '肯定文で「もう・すでに」を表す語です。',
+        exp: 'もう・すでに = already'
+      },
+      {
+        type: 'sort', source: 'オリジナル問題', unit: 'ORIG-3',
+        prompt: 'たんごを ならべかえて えいぶんを かんせいさせよ！',
+        jp: 'あなたは今までに富士山を見たことがありますか？',
+        words: ['Have', 'you', 'ever', 'seen', 'Mt.', 'Fuji?'],
+        answer: 'Have you ever seen Mt. Fuji?',
+        hint: '経験の疑問文は Have you ever ＋ 過去分詞 seen の順です。',
+        exp: 'Have you ever seen Mt. Fuji?'
+      }
+    ];
+
+    // 初期表示反映
+    document.getElementById('gameTitleLogo').textContent = GAME_CONFIG.title;
+    document.getElementById('gameSubtitle').textContent = GAME_CONFIG.subtitle;
+    document.getElementById('titleBossSprite').textContent = GAME_CONFIG.bossSprite;
+    document.getElementById('titleDesc').innerHTML = GAME_CONFIG.description;
+    document.getElementById('bossNameDisplay').textContent = GAME_CONFIG.bossName;
+    document.getElementById('bossSprite').textContent = GAME_CONFIG.bossSprite;
+
+    // ========================================================
+    // ▼ 8ビット ドラクエ風BGM & 効果音エンジン（Web Audio API）
+    // ========================================================
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    let bgmEnabled = true;
+    let bgmTimer = null;
+    let bgmStep = 0;
+
+    // Ⅱ用の少しミステリアスで緊張感のある時空バトルメロディ
+    const BATTLE_MELODY = [
+      330, 0, 392, 440, 494, 0, 440, 392,
+      330, 0, 330, 294, 330, 0, 0, 0,
+      392, 0, 440, 494, 587, 0, 494, 440,
+      523, 0, 494, 440, 392, 0, 0, 0
+    ];
+    const BATTLE_BASS = [
+      165, 165, 165, 165, 147, 147, 147, 147,
+      196, 196, 196, 196, 165, 165, 165, 165
+    ];
+
+    function playTone(freq, duration, type = 'square', startTime = 0, vol = 0.06) {
+      if (freq <= 0) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime + startTime);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime + startTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + startTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(audioCtx.currentTime + startTime);
+      osc.stop(audioCtx.currentTime + startTime + duration);
+    }
+
+    function startBgm() {
+      stopBgm();
+      if (!bgmEnabled) return;
+      bgmStep = 0;
+      bgmTimer = setInterval(() => {
+        if (!bgmEnabled || audioCtx.state !== 'running') return;
+        const mNote = BATTLE_MELODY[bgmStep % BATTLE_MELODY.length];
+        const bNote = BATTLE_BASS[Math.floor(bgmStep / 2) % BATTLE_BASS.length];
+        if (mNote) playTone(mNote, 0.14, 'square', 0, 0.035);
+        if (bgmStep % 2 === 0 && bNote) playTone(bNote, 0.24, 'triangle', 0, 0.045);
+        bgmStep++;
+      }, 165);
+    }
+
+    function stopBgm() {
+      if (bgmTimer) {
+        clearInterval(bgmTimer);
+        bgmTimer = null;
+      }
+    }
+
+    function updateBgmButtons() {
+      const text = bgmEnabled ? '🔊 BGM: ON' : '🔇 BGM: OFF';
+      document.getElementById('titleBgmBtn').textContent = text;
+      document.getElementById('battleBgmBtn').textContent = text;
+    }
+
+    function toggleBgm() {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      bgmEnabled = !bgmEnabled;
+      updateBgmButtons();
+      if (bgmEnabled && document.getElementById('battleScreen').classList.contains('active')) {
+        startBgm();
+      } else if (!bgmEnabled) {
+        stopBgm();
+      }
+    }
+
+    function sfxCorrect() { playTone(523, 0.08, 'square', 0, 0.08); playTone(784, 0.14, 'square', 0.08, 0.08); }
+    function sfxWrong() { playTone(180, 0.18, 'sawtooth', 0, 0.08); playTone(130, 0.25, 'sawtooth', 0.12, 0.08); }
+    function sfxSpell() { playTone(659, 0.08, 'triangle', 0, 0.09); playTone(880, 0.08, 'triangle', 0.07, 0.09); playTone(1174, 0.18, 'triangle', 0.14, 0.09); }
+    function sfxWin() { stopBgm(); [523,659,784,1046].forEach((f, i) => playTone(f, 0.2, 'square', i * 0.12, 0.08)); }
+    function sfxLose() { stopBgm(); [392,349,311,261].forEach((f, i) => playTone(f, 0.25, 'sawtooth', i * 0.18, 0.08)); }
+
+    // ========================================================
+    // ▼ ゲーム進行ロジック
+    // ========================================================
+    let deck = [];
+    let currentQ = null;
+    let score = 0;
+    let lives = GAME_CONFIG.maxLives;
+    let spellsLeft = GAME_CONFIG.maxSpells;
+    let bossHp = GAME_CONFIG.bossMaxHp;
+    let wrongList = [];
+    let locked = false;
+    let selectedSortIndices = [];
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    function startGame() {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      deck = shuffle([
+        ...EXERCISE_QUESTIONS,
+        ...OTHER_PAGE_QUESTIONS,
+        ...ORIGINAL_QUESTIONS
+      ]);
+      score = 0;
+      lives = GAME_CONFIG.maxLives;
+      spellsLeft = GAME_CONFIG.maxSpells;
+      bossHp = GAME_CONFIG.bossMaxHp;
+      wrongList = [];
+      updateStatusUI();
+      showScreen('battleScreen');
+      startBgm();
+      nextQuestion();
+    }
+
+    function updateStatusUI() {
+      document.getElementById('heartsDisplay').textContent = '♥'.repeat(lives) + '♡'.repeat(GAME_CONFIG.maxLives - lives);
+      document.getElementById('spellDisplay').textContent = spellsLeft;
+      document.getElementById('spellBtnCount').textContent = spellsLeft;
+      document.getElementById('scoreDisplay').textContent = score;
+      document.getElementById('bossHpText').textContent = bossHp;
+      document.getElementById('hpBar').style.width = `${(bossHp / GAME_CONFIG.bossMaxHp) * 100}%`;
+      document.getElementById('spellBtn').disabled = (spellsLeft <= 0 || locked);
+    }
+
+    function nextQuestion() {
+      if (bossHp <= 0 || score >= GAME_CONFIG.goalScore) return endGame(true);
+      if (lives <= 0) return endGame(false);
+      if (deck.length === 0) return endGame(bossHp <= 0 || score >= GAME_CONFIG.goalScore);
+
+      currentQ = deck.pop();
+      locked = false;
+      document.getElementById('feedbackMsg').textContent = '';
+      document.getElementById('hintArea').style.display = 'none';
+      document.getElementById('nextBtn').style.display = 'none';
+
+      document.getElementById('qSourceBadge').textContent = currentQ.source;
+      const badge = document.getElementById('qTypeBadge');
+      document.getElementById('qPrompt').textContent = currentQ.prompt;
+      document.getElementById('qJp').textContent = currentQ.jp;
+
+      document.getElementById('choicesContainer').style.display = 'none';
+      document.getElementById('inputContainer').style.display = 'none';
+      document.getElementById('sortContainer').style.display = 'none';
+
+      if (currentQ.type === 'choice') {
+        badge.textContent = `4たく（${currentQ.unit}）`;
+        const box = document.getElementById('choicesContainer');
+        box.innerHTML = '';
+        box.style.display = 'grid';
+        currentQ.choices.forEach(c => {
+          const btn = document.createElement('button');
+          btn.className = 'dq-btn';
+          btn.textContent = `▶ ${c}`;
+          btn.onclick = () => checkAnswer(c === currentQ.answer, currentQ.answer);
+          box.appendChild(btn);
+        });
+      } else if (currentQ.type === 'input') {
+        badge.textContent = `スペル入力（${currentQ.unit}）`;
+        document.getElementById('inputContainer').style.display = 'block';
+        const inp = document.getElementById('spellInput');
+        inp.value = '';
+        inp.focus();
+      } else if (currentQ.type === 'sort') {
+        badge.textContent = `ならべかえ（${currentQ.unit}）`;
+        document.getElementById('sortContainer').style.display = 'block';
+        selectedSortIndices = [];
+        currentQ._shuffled = shuffle(currentQ.words);
+        renderSortUI();
+      }
+      updateStatusUI();
+    }
+
+    function submitInput() {
+      if (locked) return;
+      const val = document.getElementById('spellInput').value.trim().toLowerCase();
+      if (!val) return;
+      checkAnswer(val === currentQ.answer.toLowerCase(), currentQ.answer);
+    }
+
+    function renderSortUI() {
+      const ansBox = document.getElementById('sortAnswerBox');
+      const bank = document.getElementById('wordBank');
+      ansBox.innerHTML = '';
+      bank.innerHTML = '';
+
+      selectedSortIndices.forEach(idx => {
+        const chip = document.createElement('button');
+        chip.className = 'word-chip selected';
+        chip.textContent = currentQ._shuffled[idx];
+        chip.onclick = () => {
+          if (locked) return;
+          selectedSortIndices = selectedSortIndices.filter(i => i !== idx);
+          renderSortUI();
+        };
+        ansBox.appendChild(chip);
+      });
+
+      currentQ._shuffled.forEach((w, idx) => {
+        if (selectedSortIndices.includes(idx)) return;
+        const chip = document.createElement('button');
+        chip.className = 'word-chip';
+        chip.textContent = w;
+        chip.onclick = () => {
+          if (locked) return;
+          selectedSortIndices.push(idx);
+          renderSortUI();
+        };
+        bank.appendChild(chip);
+      });
+    }
+
+    function clearSort() {
+      if (locked) return;
+      selectedSortIndices = [];
+      renderSortUI();
+    }
+
+    function submitSort() {
+      if (locked) return;
+      if (selectedSortIndices.length !== currentQ.words.length) {
+        document.getElementById('feedbackMsg').textContent = 'すべての たんごを ならべてね！';
+        return;
+      }
+      const userSentence = selectedSortIndices.map(i => currentQ._shuffled[i]).join(' ');
+      checkAnswer(userSentence === currentQ.answer, currentQ.answer);
+    }
+
+    function useSpell() {
+      if (locked || spellsLeft <= 0) return;
+      spellsLeft--;
+      sfxSpell();
+      const hintEl = document.getElementById('hintArea');
+      hintEl.textContent = `✨ じゅもん「ヒンティア」：${currentQ.hint}`;
+      hintEl.style.display = 'block';
+      document.getElementById('spellBtn').disabled = true;
+      updateStatusUI();
+    }
+
+    function showDamagePop(text) {
+      const field = document.getElementById('battleField');
+      const pop = document.createElement('div');
+      pop.className = 'damage-pop';
+      pop.textContent = text;
+      field.appendChild(pop);
+      setTimeout(() => pop.remove(), 750);
+    }
+
+    function checkAnswer(isCorrect, correctAns) {
+      locked = true;
+      document.getElementById('spellBtn').disabled = true;
+      const fb = document.getElementById('feedbackMsg');
+      const boss = document.getElementById('bossSprite');
+      const container = document.getElementById('gameContainer');
+
+      if (isCorrect) {
+        sfxCorrect();
+        score++;
+        bossHp = Math.max(0, bossHp - 100);
+        boss.classList.add('shake');
+        setTimeout(() => boss.classList.remove('shake'), 350);
+        showDamagePop('100!');
+        fb.style.color = '#77ffaa';
+        fb.textContent = `かいしんの いちげき！ ${GAME_CONFIG.bossName}に 100のダメージ！（${currentQ.exp}）`;
+      } else {
+        sfxWrong();
+        lives--;
+        document.body.classList.add('flash-red');
+        container.classList.add('shake');
+        setTimeout(() => {
+          document.body.classList.remove('flash-red');
+          container.classList.remove('shake');
+        }, 350);
+        wrongList.push({ source: currentQ.source, jp: currentQ.jp, ans: correctAns, exp: currentQ.exp });
+        fb.style.color = '#ff6688';
+        fb.textContent = `ミス！ せいかいは「${correctAns}」。（${currentQ.exp}）`;
+      }
+
+      document.querySelectorAll('#choicesContainer button').forEach(b => b.disabled = true);
+      updateStatusUI();
+
+      const nextBtn = document.getElementById('nextBtn');
+      nextBtn.style.display = 'inline-block';
+      nextBtn.textContent = (bossHp <= 0 || score >= GAME_CONFIG.goalScore || lives <= 0 || deck.length === 0)
+        ? '▶ けっかを みる'
+        : '▶ つぎのもんだいへ';
+    }
+
+    function endGame(win) {
+      showScreen('resultScreen');
+      const title = document.getElementById('resultTitle');
+      const icon = document.getElementById('resultIcon');
+      const desc = document.getElementById('resultDesc');
+
+      if (win) {
+        sfxWin();
+        title.textContent = 'GAME CLEAR!!';
+        title.style.color = '#ffe066';
+        icon.textContent = '🏆';
+        desc.innerHTML = `おめでとう！ ${GAME_CONFIG.goalScore}もん せいかいして<br>${GAME_CONFIG.bossName}を うちたおした！`;
+      } else {
+        sfxLose();
+        title.textContent = 'GAME OVER...';
+        title.style.color = '#ff6688';
+        icon.textContent = '💀';
+        desc.innerHTML = `3かい まちがえて ぜんめつしてしまった……<br>（せいかいすう：${score} / ${GAME_CONFIG.goalScore}）`;
+      }
+
+      const revContainer = document.getElementById('reviewContainer');
+      const revList = document.getElementById('reviewList');
+      if (wrongList.length > 0) {
+        revContainer.style.display = 'block';
+        revList.innerHTML = wrongList.map((w, i) => `
+          <div class="review-item">
+            <div><b>${i + 1}.</b> [${w.source}] ${w.jp}</div>
+            <div class="review-ans">正解：${w.ans}（${w.exp}）</div>
+          </div>
+        `).join('');
+      } else {
+        revContainer.style.display = 'none';
+      }
+    }
+
+    document.getElementById('spellInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') submitInput();
+    });
+  </script>
+</body>
+</html>
